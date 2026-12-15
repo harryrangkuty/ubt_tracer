@@ -1,22 +1,26 @@
 {
   "resources/js/app.css": {
-    "file": "assets/app-bf7efc69.css",
+    "file": "assets/app-25b3abc7.css",
     "src": "resources/js/app.css"
   },
   "resources/js/app.js": {
     "css": [
-      "assets/app-bf7efc69.css",
-      "assets/app-fd26b0d9.css"
+      "assets/app-25b3abc7.css"
     ],
-    "file": "assets/app-dbda9474.js",
+    "file": "assets/app-ef000838.js",
     "isEntry": true,
     "src": "resources/js/app.js"
   },
+  "resources/js/frontend.css": {
+    "file": "assets/frontend-4d712632.css",
+    "isEntry": true,
+    "src": "resources/sass/frontend.scss"
+  },
   "resources/js/frontend.js": {
-    "file": "assets/frontend-855ae3d9.js",
-    "imports": [
-      "resources/sass/frontend.scss"
+    "css": [
+      "assets/frontend-4d712632.css"
     ],
+    "file": "assets/frontend-a7895cea.js",
     "isEntry": true,
     "src": "resources/js/frontend.js"
   },
@@ -26,10 +30,7 @@
     "src": "resources/sass/app.scss"
   },
   "resources/sass/frontend.scss": {
-    "css": [
-      "assets/frontend-4d712632.css"
-    ],
-    "file": "assets/frontend-a7895cea.js",
+    "file": "assets/frontend-4d712632.css",
     "isEntry": true,
     "src": "resources/sass/frontend.scss"
   }
