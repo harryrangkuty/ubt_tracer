@@ -71,7 +71,7 @@ export default {
     </div>
 
     <!-- periode berjalan -->
-    <div v-if="d.running?.length" class="grid md:grid-cols-2 xl:grid-cols-3 gap-3 mb-4">
+    <div v-if="d.running?.length" class="period-strip grid md:grid-cols-2 xl:grid-cols-4 gap-3 mb-4">
       <div v-for="p in d.running" :key="p.id" class="soft-panel flex items-center gap-3">
         <span class="pulse-dot shrink-0"></span>
         <div class="flex-1 min-w-0">

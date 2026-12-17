@@ -68,6 +68,35 @@ export default {
   },
 
   computed: {
+    // navigasi bawah (mobile): hanya menu yang memang boleh diakses user ini
+    bottomNav() {
+      const flat = []
+      for (const m of (this.menu || [])) {
+        if (!m.key) continue
+        if (m.submenu) flat.push(...m.submenu)
+        else if (!m.external) flat.push(m)
+      }
+      const wanted = [
+        ['dashboard', 'Beranda', 'solar:widget-2-linear'],
+        ['alumni', 'Alumni', 'solar:users-group-rounded-linear'],
+        ['responses', 'Respons', 'solar:clipboard-check-linear'],
+        ['analytics', 'Analisis', 'solar:chart-2-linear'],
+      ]
+      const items = []
+      for (const [key, label, icon] of wanted) {
+        const found = flat.find(m => m.key === key)
+        if (found) items.push({ key, label, icon, url: found.url })
+      }
+      // lengkapi sampai 4 dengan menu lain yang tersedia
+      for (const m of flat) {
+        if (items.length >= 4) break
+        if (!items.some(i => i.key === m.key)) {
+          items.push({ key: m.key, label: m.title.split(' ')[0], icon: m.icon || 'solar:widget-2-linear', url: m.url })
+        }
+      }
+      return items
+    },
+
     unreadCount() {
       return this.notifications.filter(n => !n.read).length
     },
@@ -405,6 +434,19 @@ export default {
           </div>
         </a-layout-footer>
       </a-layout>
+
+      <!-- ================= NAVIGASI BAWAH (MOBILE) ================= -->
+      <nav v-if="isMobile" class="bottom-nav" aria-label="Navigasi utama">
+        <a v-for="item in bottomNav" :key="item.key" :href="publicPath(item.url)"
+          :class="['bottom-nav__item', { 'is-active': selectedKeys.includes(item.key) }]">
+          <Icon :icon="item.icon" class="bottom-nav__icon" />
+          <span>{{ item.label }}</span>
+        </a>
+        <button type="button" class="bottom-nav__item" @click="drawerVisible = true">
+          <Icon icon="solar:hamburger-menu-linear" class="bottom-nav__icon" />
+          <span>Menu</span>
+        </button>
+      </nav>
     </a-layout>
   </a-config-provider>
 </template>

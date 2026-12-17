@@ -32,9 +32,14 @@ export default {
     s() { return this.constant.stats || {}; },
     periods() { return this.constant.periods || []; },
     vacancies() { return this.constant.vacancies || []; },
+    contactEmail() { return this.constant.contact_email || this.portal.contact_email || ''; },
     hasEmployerSurvey() { return this.periods.some((p) => p.stage === 'user_survey'); },
   },
   methods: {
+    daysLeft(p) {
+      const d = this.dayjs(p.end_date).endOf('day').diff(this.dayjs(), 'day');
+      return d >= 0 ? d : null;
+    },
     stageLabel(s) {
       return { exit_survey: 'Exit Survey', pre_tracer: 'Pre-Tracer', tracer_1: 'Tracer Tahap 1', tracer_2: 'Tracer Tahap 2', user_survey: 'Pengguna Lulusan' }[s] || s;
     },
@@ -73,6 +78,11 @@ export default {
               </a-button>
             </a>
           </div>
+          <ul class="hero-trust">
+            <li><Icon icon="solar:shield-check-linear" /> Data dirahasiakan</li>
+            <li><Icon icon="solar:clock-circle-linear" /> Sekitar 15 menit</li>
+            <li><Icon icon="solar:diskette-linear" /> Tersimpan otomatis</li>
+          </ul>
         </div>
 
         <!-- ringkasan data alumni -->
@@ -113,17 +123,22 @@ export default {
 
     <!-- PERIODE AKTIF -->
     <section v-if="periods.length" class="max-w-6xl mx-auto px-4 pt-10">
-      <h2 class="text-lg font-semibold text-stone-900 mb-4">Survei yang sedang dibuka</h2>
-      <div class="grid md:grid-cols-3 gap-4">
-        <div v-for="p in periods" :key="p.id" class="feature-card !p-5 flex flex-col">
+      <div class="text-xs font-semibold uppercase tracking-wider text-amber-700 mb-1">Periode aktif</div>
+      <h2 class="text-xl md:text-2xl font-bold text-stone-900 mb-1">Survei yang sedang dibuka</h2>
+      <p class="text-stone-500 text-[15px] mb-6">Pilih survei sesuai tahun kelulusan Anda.</p>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div v-for="p in periods" :key="p.id" class="feature-card period-card !p-5 flex flex-col">
           <div class="flex items-center gap-2 mb-2 text-xs">
             <span class="font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800">{{ stageLabel(p.stage) }}</span>
             <span v-if="p.graduation_year_from" class="text-stone-500">Lulusan {{ p.graduation_year_from }}{{ p.graduation_year_to && p.graduation_year_to !== p.graduation_year_from ? '–' + p.graduation_year_to : '' }}</span>
           </div>
           <div class="font-semibold text-stone-900 mb-1">{{ p.name }}</div>
-          <div class="text-[13px] text-stone-500 mb-4">Dibuka hingga {{ dayjs(p.end_date).format('DD MMMM YYYY') }}</div>
-          <a :href="p.stage === 'user_survey' ? '/pengguna-lulusan/umum' : (alumni ? '/alumni-portal' : loginUrl)" class="mt-auto text-sm font-semibold text-amber-700 hover:text-amber-800">
-            Isi sekarang <Icon icon="solar:arrow-right-linear" class="inline" />
+          <div class="text-[13px] text-stone-500 mb-4">
+            Dibuka hingga {{ dayjs(p.end_date).format('DD MMMM YYYY') }}
+            <span v-if="daysLeft(p) !== null" class="block mt-1 font-medium text-stone-700">Sisa {{ daysLeft(p) }} hari</span>
+          </div>
+          <a :href="p.stage === 'user_survey' ? '/pengguna-lulusan/umum' : (alumni ? '/alumni-portal' : loginUrl)" class="period-card__cta">
+            Isi sekarang <Icon icon="solar:arrow-right-linear" />
           </a>
         </div>
       </div>
@@ -134,7 +149,7 @@ export default {
       <div class="text-xs font-semibold uppercase tracking-wider text-amber-700 mb-1">Cara mengisi</div>
       <h2 class="text-xl md:text-2xl font-bold text-stone-900 mb-1">Alur pengisian</h2>
       <p class="text-stone-500 text-[15px] mb-6">Tiga langkah, sekitar 15 menit.</p>
-      <ol class="grid md:grid-cols-3 gap-4 list-none p-0 m-0">
+      <ol class="steps-row grid md:grid-cols-3 gap-4 list-none p-0 m-0">
         <li v-for="(st, i) in steps" :key="st.title" class="feature-card !p-5 flex gap-4">
           <span class="w-9 h-9 shrink-0 rounded-full bg-amber-400 text-stone-900 text-sm font-bold grid place-items-center ring-4 ring-amber-100">{{ i + 1 }}</span>
           <div>
@@ -151,7 +166,7 @@ export default {
       <h2 class="text-xl md:text-2xl font-bold text-stone-900 mb-1">Mengapa tracer study penting</h2>
       <p class="text-stone-500 text-[15px] mb-6">Jawaban alumni dipakai untuk penjaminan mutu dan pengembangan program studi.</p>
       <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div v-for="f in features" :key="f.title" class="feature-card">
+        <div v-for="f in features" :key="f.title" class="feature-card feature-card--hover">
           <div class="w-11 h-11 rounded-lg bg-amber-100 text-amber-700 grid place-items-center mb-3"><Icon :icon="f.icon" class="text-2xl" /></div>
           <div class="font-semibold text-stone-900 mb-1">{{ f.title }}</div>
           <div class="text-sm text-stone-600 leading-relaxed">{{ f.text }}</div>
@@ -161,12 +176,13 @@ export default {
 
     <!-- LOWONGAN -->
     <section v-if="vacancies.length" class="max-w-6xl mx-auto px-4 pt-14">
+      <div class="text-xs font-semibold uppercase tracking-wider text-amber-700 mb-1">Karier</div>
       <div class="flex items-end justify-between mb-5">
         <h2 class="text-xl md:text-2xl font-bold text-stone-900 m-0">Lowongan terbaru untuk alumni</h2>
         <a :href="loginUrl" class="text-sm font-semibold text-amber-700 hidden sm:block">Lihat semua di portal</a>
       </div>
       <div class="grid md:grid-cols-3 gap-4">
-        <div v-for="v in vacancies" :key="v.id" class="feature-card !p-5">
+        <div v-for="v in vacancies" :key="v.id" class="feature-card feature-card--hover !p-5">
           <div class="font-semibold text-stone-900 truncate">{{ v.title }}</div>
           <div class="text-[13px] text-stone-500 truncate mb-3">{{ v.company_name }}</div>
           <div class="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-stone-600">
@@ -179,13 +195,35 @@ export default {
     </section>
 
     <!-- FAQ -->
-    <section class="max-w-3xl mx-auto px-4 pt-14">
-      <h2 class="text-xl md:text-2xl font-bold text-stone-900 mb-5">Pertanyaan umum</h2>
-      <a-collapse accordion :bordered="false" class="!bg-white !border !border-stone-200 !rounded-lg overflow-hidden" expand-icon-position="end">
+    <section class="max-w-6xl mx-auto px-4 pt-14 grid lg:grid-cols-[1fr_1.6fr] gap-6 lg:gap-10 items-start">
+      <div>
+        <div class="text-xs font-semibold uppercase tracking-wider text-amber-700 mb-1">Bantuan</div>
+        <h2 class="text-xl md:text-2xl font-bold text-stone-900 mb-2">Pertanyaan umum</h2>
+        <p class="text-stone-500 text-[15px] mb-4">Belum menemukan jawabannya? Hubungi Unit Layanan Karir dan Alumni.</p>
+        <a v-if="contactEmail" :href="'mailto:' + contactEmail" class="inline-flex items-center gap-2 text-sm font-semibold text-amber-800 bg-amber-100 hover:bg-amber-200 rounded-lg px-3 py-2">
+          <Icon icon="solar:letter-linear" class="text-base" /> {{ contactEmail }}
+        </a>
+      </div>
+      <a-collapse accordion :bordered="false" class="faq-list" expand-icon-position="end">
         <a-collapse-panel v-for="(f, i) in faqs" :key="i" :header="f.q" class="font-medium">
-          <p class="font-normal text-stone-600 m-0">{{ f.a }}</p>
+          <p class="font-normal text-stone-600 m-0 leading-relaxed">{{ f.a }}</p>
         </a-collapse-panel>
       </a-collapse>
+    </section>
+
+    <!-- AJAKAN -->
+    <section class="max-w-6xl mx-auto px-4 pt-14 pb-4">
+      <div class="cta-band">
+        <div>
+          <h2 class="text-lg md:text-xl font-bold text-stone-900 m-0">{{ loggedIn ? 'Lanjutkan pengisian Anda' : 'Sudah lulus? Bagikan jejak karier Anda' }}</h2>
+          <p class="text-[14px] text-stone-700 mt-1 mb-0">Cukup sekali isi per periode. Jawaban Anda sangat berarti bagi adik tingkat.</p>
+        </div>
+        <a :href="primaryHref" class="shrink-0">
+          <a-button type="primary" size="large" class="btn-brand !h-11 !px-6">
+            {{ primaryLabel }} <Icon icon="solar:arrow-right-linear" class="inline ml-1.5" />
+          </a-button>
+        </a>
+      </div>
     </section>
   </div>
 </template>
