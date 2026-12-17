@@ -118,7 +118,7 @@ Bila memperbarui instalasi lama, jalankan `php artisan migrate`, lalu
 
 **Panel pengelola**
 * Dashboard: response rate vs target, status kerja, masa tunggu, kesesuaian bidang, gaji, tren, kepuasan pengguna.
-* Master data: unit SI-DARA (sinkron), fakultas, program studi (kode PDDikti), alumni (impor/ekspor Excel, profil, riwayat), instansi pengguna.
+* Master data: unit SI-DARA (sinkron), fakultas, program studi (kode PDDikti), alumni (tarik/sinkron dari SI-DARA, ekspor Excel, profil, riwayat), instansi pengguna.
 * Kuesioner: penyusun visual (bagian, 12 tipe pertanyaan, opsi + skor, logika tampil, indikator analisis, kode Dikti,
   pratinjau langsung), duplikasi versi, pratinjau penuh.
 * Periode survei: exit survey, pre-tracer, tracer 1 tahun, tracer 2 tahun, survei pengguna; kohort tahun lulus,
@@ -159,9 +159,11 @@ Manual: `php artisan tracer:send-reminders` (tambahkan `--initial` untuk ikut me
 4. Format kolom Dikti mengikuti kuesioner wajib Kemdiktisaintek yang umum dipakai. Periksa kembali template unggah
    terbaru di laman tracer Kemdiktisaintek; kolom provinsi/kota (`f5a1`, `f5a2`) berisi nama dan bisa perlu dipetakan
    ke kode wilayah bila diwajibkan.
-5. Impor alumni dari SIAKAD memakai template di menu **Data Alumni → Template** (kolom wajib: nim, nama, kode_prodi,
-   tahun_lulus). `kode_prodi` boleh berisi kode prodi Tracer, kode PDDikti, atau unit_id SI-DARA
-   (atau tambahkan kolom `unit_id`). NIM harus sama dengan identifier akun SI-DARA alumni.
+5. Data alumni ditarik dari SI-DARA lewat menu **Data Alumni**: tombol **Tarik Semua Alumni dari Pusat Data** membuat
+   alumni baru dan memperbarui yang sudah ada, tombol **Sinkronisasi ke Pusat Data** hanya memperbarui alumni yang sudah
+   ada. Hanya akun bertipe alumni (type 4, atur lewat `SSO_ALUMNI_TYPES`) yang diambil dari
+   `{SIDARA_URL}/api/users_with_profiles`. Jalankan sinkron **Unit SI-DARA** dulu supaya prodi alumni dikenali. Alumni
+   yang unit/prodinya belum dikenali dilewati dan dihitung di pesan hasil.
 
 ## 8. Struktur singkat
 

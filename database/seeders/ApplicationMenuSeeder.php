@@ -61,6 +61,8 @@ class ApplicationMenuSeeder extends Seeder
             ['application-menus', 'solar:hamburger-menu-linear', 'Menu Aplikasi', 'application-menus'],
             ['configurations', 'solar:settings-linear', 'Konfigurasi Sistem', 'configurations'],
         ], 'system.admin');
+
+        \App\Services\MenuPermissionLinker::link();
     }
 
     private function menus(int $parentId, array $menus, ?string $defaultPermission = null): void
