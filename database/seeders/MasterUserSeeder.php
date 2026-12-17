@@ -21,8 +21,6 @@ class MasterUserSeeder extends Seeder
         foreach ($superAdmins as $data) {
             $user = User::updateOrCreate(['identifier' => $data['identifier']], array_merge($data, ['photo' => null]));
             $user->syncRoles(['superadmin', 'administrator']);
-            $user->active_role_id = $user->roles()->where('name', 'superadmin')->value('id');
-            $user->save();
         }
     }
 }

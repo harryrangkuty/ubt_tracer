@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\DB;
 /**
  * Survei Kepuasan Pengguna Lulusan.
  * - Dengan token undangan: /pengguna-lulusan/{token}
- * - Tanpa token (formulir umum): /pengguna-lulusan/umum
  */
 class EmployerSurveyController extends Controller
 {
@@ -26,14 +25,6 @@ class EmployerSurveyController extends Controller
 
     protected function resolve(string $token): array
     {
-        if ($token === 'umum') {
-            $period = TracerPeriod::running()->where('stage', 'user_survey')->where('allow_public_access', true)
-                ->with('questionnaire')->orderBy('end_date')->first();
-            abort_unless($period, 404, 'Belum ada periode survei pengguna lulusan yang dibuka.');
-
-            return [$period, null];
-        }
-
         $inv = Invitation::where('token', $token)->where('target', 'employer')
             ->with(['period.questionnaire', 'alumni.studyProgram', 'employer'])->first();
         abort_unless($inv, 404, 'Tautan survei tidak valid.');

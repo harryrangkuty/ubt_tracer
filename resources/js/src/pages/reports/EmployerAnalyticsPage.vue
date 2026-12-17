@@ -54,7 +54,6 @@ export default {
 <template>
   <div>
     <page-hero icon="solar:star-shine-bold-duotone" :title="title" sub="Penilaian instansi pengguna terhadap 7 aspek kinerja lulusan (etika, keahlian, bahasa asing, TI, komunikasi, kerja sama, pengembangan diri) sesuai Pedoman Bagian 5.3.">
-      <a href="/pengguna-lulusan/umum" target="_blank"><a-button><Icon icon="solar:link-round-bold" class="inline mr-1" /> Formulir Umum</a-button></a>
     </page-hero>
 
     <div class="filter-bar mb-4">

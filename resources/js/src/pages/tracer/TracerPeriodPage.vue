@@ -148,7 +148,7 @@ export default {
         </div>
         <div class="grid grid-cols-2 gap-x-3">
           <a-form-item label="Status"><a-select v-model:value="form.status" :options="[{ value: 'draft', label: 'Draf' }, { value: 'open', label: 'Dibuka' }, { value: 'closed', label: 'Ditutup' }]" /></a-form-item>
-          <a-form-item label="Akses terbuka" extra="Alumni sesuai kohort bisa mengisi tanpa undangan / formulir umum pengguna"><a-switch v-model:checked="form.allow_public_access" /></a-form-item>
+          <a-form-item label="Akses terbuka" extra="Alumni sesuai kohort bisa mengisi tanpa undangan"><a-switch v-model:checked="form.allow_public_access" /></a-form-item>
         </div>
         <a-form-item label="Keterangan"><a-textarea v-model:value="form.description" :rows="3" /></a-form-item>
       </a-form>

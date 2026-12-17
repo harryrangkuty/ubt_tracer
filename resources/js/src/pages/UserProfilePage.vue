@@ -1,7 +1,7 @@
 <script>
 export default {
   props: { title: String },
-  data() { return { loading: true, u: null, switching: null }; },
+  data() { return { loading: true, u: null }; },
   mounted() { this.load(); },
   methods: {
     async load() {
@@ -9,13 +9,6 @@ export default {
         const { data } = await this.axios.get(this.readRoute, { params: { req: 'user_data' } });
         this.u = data.models;
       } catch (e) { this.$onAjaxError(e); } finally { this.loading = false; }
-    },
-    async switchRole(r) {
-      this.switching = r.id;
-      try {
-        await this.axios.post(this.writeRoute, { req: 'switch_role', role_id: r.id });
-        window.location.reload();
-      } catch (e) { this.$onAjaxError(e); } finally { this.switching = null; }
     },
     headline(s) { return String(s || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()); },
   },
@@ -41,11 +34,9 @@ export default {
       <div class="grid gap-4 content-start">
         <a-card :bordered="false" title="Peran (Role)">
           <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
-            <div v-for="r in u.roles" :key="r.id" class="soft-panel flex items-center gap-3" :class="{ '!border-solid !border-orange-400': r.id === u.active_role_id }">
+            <div v-for="r in u.roles" :key="r.id" class="soft-panel flex items-center gap-3">
               <Icon icon="solar:shield-user-bold-duotone" class="text-2xl text-orange-500" />
               <div class="flex-1 font-semibold">{{ headline(r.name) }}</div>
-              <a-tag v-if="r.id === u.active_role_id" color="orange">Aktif</a-tag>
-              <a-button v-else size="small" :loading="switching === r.id" @click="switchRole(r)">Gunakan</a-button>
             </div>
           </div>
         </a-card>

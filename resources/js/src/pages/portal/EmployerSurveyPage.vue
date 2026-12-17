@@ -46,7 +46,7 @@ export default {
         <template #extra><a href="/"><a-button>Ke Beranda</a-button></a></template>
       </a-result>
       <survey-renderer v-else :schema="data.schema" :initial-answers="data.answers" :prefill="data.prefill"
-        :status="data.status" :save-url="base + '/write'" :autosave="constant.token !== 'umum'" :allow-draft="constant.token !== 'umum'"
+        :status="data.status" :save-url="base + '/write'" :autosave="true" :allow-draft="true"
         :closed="!data.period.is_running" :readonly="data.status === 'submitted'" submit-label="Kirim Penilaian">
         <template #done-actions>
           <a href="/"><a-button type="primary" class="btn-brand">Selesai</a-button></a>

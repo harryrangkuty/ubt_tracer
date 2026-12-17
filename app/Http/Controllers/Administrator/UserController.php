@@ -175,7 +175,6 @@ class UserController extends AuthController
                 // cakupan data (kaprodi / operator fakultas). Kosong = seluruh kampus
                 $data->faculty_id = $request->faculty_id;
                 $data->study_program_id = $request->study_program_id;
-                $data->active_role_id = collect($request->roles)->last();
                 $data->save();
 
                 $data->syncRoles($request->roles);

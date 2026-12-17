@@ -18,7 +18,7 @@ export default {
         { q: 'Siapa yang perlu mengisi tracer study?', a: 'Seluruh alumni yang lulus 1-2 tahun terakhir (sesuai periode yang dibuka). Alumni angkatan lain juga dipersilakan memperbarui data kariernya.' },
         { q: 'Bagaimana cara masuk ke portal alumni?', a: 'Klik tombol Masuk lalu login dengan akun SI-DARA Anda (NIM). Bila sudah login di SI-DARA, Anda otomatis masuk. Bisa juga lewat tautan undangan pribadi yang dikirim lewat email/WhatsApp.' },
         { q: 'Apakah data saya aman?', a: 'Ya. Data dijaga kerahasiaannya dan hanya dilaporkan secara agregat untuk keperluan penjaminan mutu dan pelaporan ke Kemdiktisaintek.' },
-        { q: 'Saya atasan alumni UBT, bagaimana memberikan penilaian?', a: 'Gunakan tautan undangan yang kami kirimkan, atau isi formulir umum Survei Pengguna Lulusan pada halaman ini.' },
+        { q: 'Saya atasan alumni UBT, bagaimana memberikan penilaian?', a: 'Gunakan tautan undangan pribadi yang dikirim oleh Unit Layanan Karir dan Alumni. Bila belum menerimanya, hubungi kami lewat kontak di bawah.' },
       ],
     };
   },
@@ -33,7 +33,6 @@ export default {
     periods() { return this.constant.periods || []; },
     vacancies() { return this.constant.vacancies || []; },
     contactEmail() { return this.constant.contact_email || this.portal.contact_email || ''; },
-    hasEmployerSurvey() { return this.periods.some((p) => p.stage === 'user_survey'); },
   },
   methods: {
     daysLeft(p) {
@@ -70,11 +69,6 @@ export default {
             <a :href="primaryHref" class="sm:w-auto">
               <a-button type="primary" size="large" class="btn-brand w-full sm:w-auto !h-11 !px-6">
                 <Icon :icon="loggedIn ? 'solar:arrow-right-linear' : 'solar:login-3-linear'" class="inline mr-1.5" /> {{ primaryLabel }}
-              </a-button>
-            </a>
-            <a v-if="hasEmployerSurvey" href="/pengguna-lulusan/umum" class="sm:w-auto">
-              <a-button size="large" class="w-full sm:w-auto !h-11 !px-6 !bg-white !border-white">
-                <Icon icon="solar:buildings-2-linear" class="inline mr-1.5" /> Saya Pengguna Lulusan
               </a-button>
             </a>
           </div>
@@ -137,7 +131,8 @@ export default {
             Dibuka hingga {{ dayjs(p.end_date).format('DD MMMM YYYY') }}
             <span v-if="daysLeft(p) !== null" class="block mt-1 font-medium text-stone-700">Sisa {{ daysLeft(p) }} hari</span>
           </div>
-          <a :href="p.stage === 'user_survey' ? '/pengguna-lulusan/umum' : (alumni ? '/alumni-portal' : loginUrl)" class="period-card__cta">
+          <div v-if="p.stage === 'user_survey'" class="text-[13px] font-medium text-stone-600">Diisi lewat tautan undangan dari kampus.</div>
+          <a v-else :href="alumni ? '/alumni-portal' : loginUrl" class="period-card__cta">
             Isi sekarang <Icon icon="solar:arrow-right-linear" />
           </a>
         </div>

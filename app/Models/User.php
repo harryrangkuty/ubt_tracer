@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
@@ -25,7 +24,6 @@ class User extends Authenticatable
         'type',
         'photo',
         'password',
-        'active_role_id',
         'faculty_id',
         'study_program_id',
     ];
@@ -51,11 +49,6 @@ class User extends Authenticatable
     public function alumni()
     {
         return $this->hasOne(\App\Models\MasterData\Alumni::class, 'user_id');
-    }
-
-    public function activeRole()
-    {
-        return $this->belongsTo(Role::class, 'active_role_id');
     }
 
     public function faculty()

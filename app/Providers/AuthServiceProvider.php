@@ -27,7 +27,7 @@ class AuthServiceProvider extends ServiceProvider
             $user = auth()->user();
 
             if ($user) {
-                $user->loadMissing(['roles', 'activeRole', 'studyProgram:id,name,level', 'faculty:id,code,name']);
+                $user->loadMissing(['roles', 'studyProgram:id,name,level', 'faculty:id,code,name']);
 
                 $view->with('authUser', [
                     'id' => $user->id,
@@ -35,11 +35,9 @@ class AuthServiceProvider extends ServiceProvider
                     'name' => $user->name,
                     'email' => $user->email,
                     'photo' => $user->photo,
-                    'active_role_id' => $user->active_role_id,
-                    'active_role' => $user->activeRole ? ['id' => $user->activeRole->id, 'name' => $user->activeRole->name, 'display_name' => \Illuminate\Support\Str::headline($user->activeRole->name)] : null,
-                    'role_list' => $user->roles->map(fn ($r) => ['id' => $r->id, 'name' => $r->name, 'display_name' => \Illuminate\Support\Str::headline($r->name)]),
                     'scope' => $user->studyProgram?->full_name ?? $user->faculty?->code,
                     'roles' => $user->roles->pluck('name'),
+                    'role_label' => $user->roles->map(fn ($r) => \Illuminate\Support\Str::headline($r->name))->implode(', '),
                     'permissions' => $user->hasRole('superadmin') ? \Spatie\Permission\Models\Permission::pluck('name') : $user->getAllPermissions()->pluck('name'),
                 ]);
             } else {

@@ -128,7 +128,8 @@ class InvitationController extends AuthController
                     ->when(! $reminder, fn ($w) => $w->whereIn('status', ['pending', 'failed']))
                     ->when($reminder, fn ($w) => $w->whereIn('status', ['sent', 'opened', 'started']));
             }
-            $q->where('status', '!=', 'completed');
+            // undangan pengguna lulusan tidak dikirim otomatis; admin menyalin tautannya
+            $q->where('status', '!=', 'completed')->where('target', '!=', 'employer');
 
             $ok = 0;
             $fail = 0;
@@ -137,6 +138,13 @@ class InvitationController extends AuthController
             }
 
             return response()->json(['sent' => $ok, 'failed' => $fail]);
+        }
+
+        if ($request->req === 'mark_manual') {
+            $inv = Invitation::findOrFail($request->id);
+            InvitationService::markSent($inv, 'manual', (bool) $inv->sent_at);
+
+            return response()->json(true);
         }
 
         if ($request->req === 'mark_whatsapp') {

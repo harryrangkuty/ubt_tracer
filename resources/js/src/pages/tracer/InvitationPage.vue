@@ -29,6 +29,7 @@ export default {
   },
   computed: {
     period() { return this.constant.periods.find((p) => p.id === this.query.period_id); },
+    tableColumns() { return this.columns.map((c) => (c.key === 'action' ? { ...c, width: this.isEmployer ? 290 : 200 } : c)); },
     isEmployer() { return this.period?.stage === 'user_survey'; },
     prodis() { return this.constant.prodis.filter((p) => !this.query.faculty_id || p.faculty_id === this.query.faculty_id); },
     exportUrl() {
@@ -77,6 +78,15 @@ export default {
       const { data } = await this.axios.get(this.readRoute, { params: { req: 'preview', id: r.id, reminder: r.sent_at ? 1 : 0 } });
       this.preview = data;
     },
+    async copyLink(r) {
+      const url = r.survey_url;
+      try { await navigator.clipboard.writeText(url); this.openNotification('Tautan disalin. Kirim ke instansi lewat WhatsApp/email Anda sendiri.', 'success'); }
+      catch (e) { window.prompt('Salin tautan ini:', url); }
+    },
+    async markManual(r) {
+      try { await this.axios.post(this.writeRoute, { req: 'mark_manual', id: r.id }); this.reload(); this.openNotification('Ditandai sudah dikirim.', 'success'); }
+      catch (e) { this.$onAjaxError(e); }
+    },
     copy(t) { navigator.clipboard?.writeText(t); this.openNotification('Disalin ke clipboard.', 'success'); },
     async searchEmployer(s) {
       const { data } = await this.axios.get('/employers/read', { params: { req: 'table', search: s, per_page: 20 } });
@@ -99,7 +109,7 @@ export default {
 
 <template>
   <div>
-    <page-hero icon="solar:letter-opened-bold-duotone" :title="title" sub="Buat undangan pribadi per alumni / atasan, kirim email massal, kirim pesan WhatsApp, dan pantau status hingga selesai mengisi. Pengingat dikirim berkala ke yang belum menyelesaikan.">
+    <page-hero icon="solar:letter-opened-bold-duotone" :title="title" :sub="isEmployer ? 'Buat undangan per instansi lewat tombol Undang Instansi, salin tautannya, lalu kirim sendiri ke instansi (WhatsApp, email, dll). Tandai sudah dikirim dan pantau hingga selesai mengisi.' : 'Buat undangan pribadi per alumni, kirim email massal, kirim pesan WhatsApp, dan pantau status hingga selesai mengisi. Pengingat dikirim berkala ke yang belum menyelesaikan.'">
       <a :href="exportUrl"><a-button><Icon icon="solar:file-download-bold" class="inline mr-1" /> Ekspor</a-button></a>
       <a-button v-if="isEmployer" type="primary" class="btn-brand" @click="employerOpen = true; createdLink = null; emp = { employer_id: null, alumni_id: null }; searchEmployer('')"><Icon icon="solar:buildings-2-bold" class="inline mr-1" /> Undang Instansi</a-button>
       <a-popconfirm v-else title="Buat undangan untuk seluruh alumni sesuai kohort periode ini? (yang sudah ada dilewati)" @confirm="generate">
@@ -128,17 +138,23 @@ export default {
 
     <a-card :bordered="false">
       <div class="flex flex-wrap gap-2 mb-3 items-center">
-        <span class="text-sm text-gray-500">{{ selected.length ? `${selected.length} dipilih` : 'Tanpa pilihan = semua sesuai periode' }}</span>
+        <span v-if="!isEmployer" class="text-sm text-gray-500">{{ selected.length ? `${selected.length} dipilih` : 'Tanpa pilihan = semua sesuai periode' }}</span>
+        <span v-else class="text-sm text-gray-500">Undangan pengguna lulusan tidak dikirim otomatis. Gunakan tombol <b>Salin tautan</b> di tiap baris.</span>
         <div class="flex-1"></div>
-        <a-popconfirm :title="selected.length ? 'Kirim email undangan ke yang dipilih?' : 'Kirim email undangan ke semua yang belum dikirim pada periode ini (maks 200 per proses)?'" @confirm="sendEmail(false)">
+        <a-popconfirm v-if="!isEmployer" :title="selected.length ? 'Kirim email undangan ke yang dipilih?' : 'Kirim email undangan ke semua yang belum dikirim pada periode ini (maks 200 per proses)?'" @confirm="sendEmail(false)">
           <a-button :loading="busy" :disabled="!query.period_id"><Icon icon="solar:letter-bold-duotone" class="inline mr-1 text-orange-500" /> Kirim Email Undangan</a-button>
         </a-popconfirm>
-        <a-popconfirm :title="selected.length ? 'Kirim pengingat ke yang dipilih?' : 'Kirim pengingat ke semua yang belum selesai mengisi?'" @confirm="sendEmail(true)">
+        <a-popconfirm v-if="!isEmployer" :title="selected.length ? 'Kirim pengingat ke yang dipilih?' : 'Kirim pengingat ke semua yang belum selesai mengisi?'" @confirm="sendEmail(true)">
           <a-button :loading="busy" :disabled="!query.period_id"><Icon icon="solar:bell-bing-bold-duotone" class="inline mr-1 text-violet-500" /> Kirim Pengingat</a-button>
         </a-popconfirm>
       </div>
-      <a-table :columns="columns" :data-source="rows" :loading="loading" :pagination="pagination" row-key="id" size="middle" :scroll="{ x: 1100 }"
+      <a-table :columns="tableColumns" :data-source="rows" :loading="loading" :pagination="pagination" row-key="id" size="middle" :scroll="{ x: 1250 }"
         :row-selection="{ selectedRowKeys: selected, onChange: (k) => selected = k }" @change="onTableChange">
+        <template #emptyText>
+          <div v-if="isEmployer" class="py-6 text-gray-500">
+            Belum ada undangan. Klik <b>Undang Instansi</b> di kanan atas, pilih instansi, lalu salin tautannya.
+          </div>
+        </template>
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'who'">
             <template v-if="record.target === 'employer'">
@@ -166,9 +182,15 @@ export default {
             </div>
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-space>
-              <a-tooltip title="Kirim via WhatsApp"><a-button size="small" :disabled="!record.phone || record.status === 'completed'" @click="whatsapp(record, !!record.sent_at)"><Icon icon="logos:whatsapp-icon" /></a-button></a-tooltip>
-              <a-tooltip title="Kirim email"><a-button size="small" :disabled="!record.email || record.status === 'completed'" @click="sendEmail(!!record.sent_at, [record.id])"><Icon icon="solar:letter-bold" class="text-orange-500" /></a-button></a-tooltip>
+            <a-space :size="6">
+              <template v-if="record.target === 'employer'">
+                <a-tooltip title="Salin tautan undangan"><a-button size="small" type="primary" class="btn-brand inline-flex items-center gap-1.5 whitespace-nowrap" @click="copyLink(record)"><Icon icon="solar:link-round-bold" /><span>Salin tautan</span></a-button></a-tooltip>
+                <a-tooltip title="Tandai sudah dikirim"><a-button size="small" :disabled="record.status === 'completed'" @click="markManual(record)"><Icon icon="solar:check-circle-bold" class="text-teal-600" /></a-button></a-tooltip>
+              </template>
+              <template v-else>
+                <a-tooltip title="Kirim via WhatsApp"><a-button size="small" :disabled="!record.phone || record.status === 'completed'" @click="whatsapp(record, !!record.sent_at)"><Icon icon="logos:whatsapp-icon" /></a-button></a-tooltip>
+                <a-tooltip title="Kirim email"><a-button size="small" :disabled="!record.email || record.status === 'completed'" @click="sendEmail(!!record.sent_at, [record.id])"><Icon icon="solar:letter-bold" class="text-orange-500" /></a-button></a-tooltip>
+              </template>
               <a-tooltip title="Pratinjau pesan & tautan"><a-button size="small" @click="openPreview(record)"><Icon icon="solar:eye-bold" /></a-button></a-tooltip>
               <a-popconfirm title="Hapus undangan ini?" @confirm="remove(record.id)"><a-button size="small" danger :disabled="record.status === 'completed'"><Icon icon="solar:trash-bin-trash-bold" /></a-button></a-popconfirm>
             </a-space>

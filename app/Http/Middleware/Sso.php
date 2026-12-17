@@ -190,10 +190,6 @@ class Sso
             if ($user->roles()->doesntExist()) {
                 $user->assignRole('alumni');
             }
-            if (! $user->active_role_id) {
-                $user->active_role_id = $user->roles()->value('id');
-                $user->saveQuietly();
-            }
 
             if ((int) $alumni->user_id !== (int) $user->id) {
                 $alumni->user_id = $user->id;

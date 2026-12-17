@@ -231,17 +231,6 @@ export default {
       }
     },
 
-    async switchRole(id) {
-      const vm = this;
-      if (vm.user.active_role_id === id) return;
-      vm.loadingTrue()
-      const response = await vm.axios.post(`/user-profile/write`, { req: 'switch_role', role_id: id }).catch((e) => vm.$onAjaxError(e))
-      if (response && response.data) {
-        vm.openNotification('Berhasil mengubah role, memuat ulang...', 'success');
-        setTimeout(() => window.location.replace('/dashboard'), 500)
-      }
-    },
-
     onSearchBlur() { setTimeout(() => { this.searchOpen = false }, 150) },
 
     goSearch(item) {
@@ -306,7 +295,7 @@ export default {
           <img :src="user.photo ? user.photo : '/images/user-icon.webp'" @error="onImageError" alt="" />
           <div v-if="!collapsed" class="min-w-0">
             <div class="sider-user__name">{{ user.name }}</div>
-            <div class="sider-user__role">{{ user.active_role?.display_name || 'Pengguna' }}</div>
+            <div class="sider-user__role">{{ user.role_label || 'Pengguna' }}</div>
           </div>
         </div>
       </a-layout-sider>
@@ -428,18 +417,9 @@ export default {
                     <div class="mt-2">
                       <div class="p-name truncate">{{ user.name }}</div>
                       <div v-if="user.scope" class="mt-0.5 text-xs text-gray-500">{{ user.scope }}</div>
-                      <span v-if="user.active_role" class="p-role">{{ user.active_role?.display_name }}</span>
+                      <span v-if="user.role_label" class="p-role">{{ user.role_label }}</span>
                     </div>
                   </div>
-                  <template v-if="(user.role_list || []).length > 1">
-                    <div class="px-4 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wider text-gray-400">Ganti Role</div>
-                    <a-menu-item v-for="r in user.role_list" :key="'role-' + r.id" @click="switchRole(r.id)">
-                      <span class="flex items-center gap-2 font-medium">
-                        <Icon :icon="r.id === user.active_role_id ? 'mdi:radiobox-marked' : 'mdi:radiobox-blank'" class="text-amber-600" />
-                        {{ r.display_name }}
-                      </span>
-                    </a-menu-item>
-                  </template>
                   <a-menu-item key="portal">
                     <a href="/" target="_blank" class="flex items-center font-medium">
                       <Icon icon="solar:global-linear" class="mr-2 text-stone-500" />

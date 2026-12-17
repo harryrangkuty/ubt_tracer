@@ -1145,6 +1145,7 @@ body.dark-mode .pill--warn { background: rgba(245, 158, 11, .16); color: #fcd34d
     justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 8px; padding: 12px 0 0 !important;
     border-top: 1px solid var(--row-line) !important; width: auto !important; white-space: normal;
   }
+  .ant-table-tbody > tr > td .ant-space { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
   .ant-table-tbody > tr:hover > td { background: transparent !important; }
   .ant-table-tbody > tr.ant-table-placeholder { padding: 0; border-style: dashed; box-shadow: none; }
   .ant-table-tbody > tr.ant-table-placeholder > td { display: block; text-align: center; padding: 18px 0 !important; &::before { display: none; } }

@@ -30,7 +30,7 @@ class SendTracerReminders extends Command
 
             if ($this->option('initial')) {
                 $pending = Invitation::with(['alumni.studyProgram', 'employer', 'period'])
-                    ->where('tracer_period_id', $period->id)->whereIn('status', ['pending'])
+                    ->where('tracer_period_id', $period->id)->where('target', '!=', 'employer')->whereIn('status', ['pending'])
                     ->limit(max(0, $limit - $sent))->get();
                 foreach ($pending as $inv) {
                     $sent += InvitationService::sendEmail($inv) ? 1 : 0;
@@ -39,6 +39,7 @@ class SendTracerReminders extends Command
 
             $due = Invitation::with(['alumni.studyProgram', 'employer', 'period'])
                 ->where('tracer_period_id', $period->id)
+                ->where('target', '!=', 'employer')
                 ->whereIn('status', ['sent', 'opened', 'started'])
                 ->where('reminder_count', '<', (int) $this->option('max'))
                 ->where(function ($q) use ($interval) {

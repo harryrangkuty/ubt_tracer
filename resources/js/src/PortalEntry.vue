@@ -26,7 +26,6 @@ export default {
     links() {
       const l = [{ href: '/', label: 'Beranda', icon: 'solar:home-2-linear' }];
       if (this.alumni) l.push({ href: '/alumni-portal', label: 'Portal Saya', icon: 'solar:user-circle-linear' });
-      l.push({ href: '/pengguna-lulusan/umum', label: 'Survei Pengguna Lulusan', icon: 'solar:buildings-2-linear' });
       return l;
     },
     year() { return new Date().getFullYear(); },
@@ -137,7 +136,6 @@ export default {
             <div class="footer-title">Tautan</div>
             <div class="grid gap-2">
               <a href="/alumni-portal">Portal Alumni</a>
-              <a href="/pengguna-lulusan/umum">Survei Pengguna Lulusan</a>
               <a :href="loginUrl">Masuk (SSO SI-DARA)</a>
               <a v-if="portal.website" :href="portal.website" target="_blank">Website Kampus</a>
             </div>

@@ -24,21 +24,4 @@ class UserProfileController extends AuthController
             return response()->json(['models' => $user]);
         }
     }
-
-    public function write(Request $request)
-    {
-        if ($request->req === 'switch_role') {
-            $user = auth()->user();
-            $role = Role::find($request->role_id);
-
-            if (! $role || ! $user->hasRole($role->name)) {
-                return response()->json(['message' => 'Role tidak dimiliki user.'], 422);
-            }
-
-            $user->active_role_id = $role->id;
-            $user->save();
-
-            return response()->json(true);
-        }
-    }
 }
