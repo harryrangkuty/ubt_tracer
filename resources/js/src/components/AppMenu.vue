@@ -7,7 +7,8 @@ export default {
         openKeys: { type: Array, default: () => [] },
         collapsed: { type: Boolean, default: false },
         accordion: { type: Function, default: null },
-        theme: { type: String, default: 'dark' }
+        theme: { type: String, default: 'dark' },
+        searchable: { type: Boolean, default: true }
     },
     data() {
         return {
@@ -160,7 +161,7 @@ export default {
 <template>
     <div class="app-menu-root">
         <!-- pencarian menu -->
-        <div v-if="!collapsed" class="menu-search-wrap">
+        <div v-if="!collapsed && searchable" class="menu-search-wrap">
             <div class="menu-search">
                 <Icon icon="mdi:magnify" class="menu-search__icon" />
                 <a-input v-model:value="search" placeholder="Cari menu..." allow-clear :bordered="false"

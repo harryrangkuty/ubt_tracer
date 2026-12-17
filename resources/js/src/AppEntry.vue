@@ -20,6 +20,8 @@ export default {
       isDark: false,
       isFullscreen: false,
       now: new Date(),
+      searchText: '',
+      searchOpen: false,
       clockTimer: null,
 
       darkAlgorithm: theme.darkAlgorithm,
@@ -96,6 +98,37 @@ export default {
       }
       return items
     },
+
+    // daftar menu datar beserta nama kelompoknya (untuk judul header dan pencarian)
+    flatMenu() {
+      const out = []
+      let group = ''
+      for (const m of (this.menu || [])) {
+        if (!m.key) { group = m.title; continue }
+        if (m.submenu) m.submenu.forEach(sm => out.push({ ...sm, group: m.title }))
+        else out.push({ ...m, group })
+      }
+      return out
+    },
+
+    currentMenu() {
+      const first = this.route.replace(/^\/+/, '').split('/')[0]
+      return this.flatMenu.find(m => m.key === first) || null
+    },
+
+    crumbText() {
+      const c = this.currentMenu
+      if (!c) return 'Beranda'
+      return c.group ? `${c.group.charAt(0)}${c.group.slice(1).toLowerCase()}` : 'Beranda'
+    },
+
+    searchResults() {
+      const q = this.searchText.trim().toLowerCase()
+      if (!q) return []
+      return this.flatMenu.filter(m => m.title.toLowerCase().includes(q)).slice(0, 8)
+    },
+
+    canReport() { return this.flatMenu.some(m => m.key === 'reports') },
 
     unreadCount() {
       return this.notifications.filter(n => !n.read).length
@@ -209,6 +242,18 @@ export default {
       }
     },
 
+    onSearchBlur() { setTimeout(() => { this.searchOpen = false }, 150) },
+
+    goSearch(item) {
+      this.searchOpen = false
+      this.searchText = ''
+      window.location.href = this.publicPath(item.url)
+    },
+
+    goFirstResult() {
+      if (this.searchResults.length) this.goSearch(this.searchResults[0])
+    },
+
     toggleFullscreen() {
       if (!document.fullscreenElement) {
         document.documentElement.requestFullscreen?.()
@@ -254,10 +299,16 @@ export default {
         </a>
 
         <!-- daftar menu: hanya bagian ini yang bisa digulir -->
-        <AppMenu theme="light" :menu="menu" v-model:selectedKeys="selectedKeys" v-model:openKeys="openKeys"
+        <AppMenu theme="light" :menu="menu" :searchable="false" v-model:selectedKeys="selectedKeys" v-model:openKeys="openKeys"
           :collapsed="collapsed" :accordion="accordion" />
 
-        <div class="sider-version shrink-0">{{ collapsed ? 'v1.0' : 'versi 1.0' }}</div>
+        <div class="sider-user shrink-0" :class="{ 'sider-user--sm': collapsed }">
+          <img :src="user.photo ? user.photo : '/images/user-icon.webp'" @error="onImageError" alt="" />
+          <div v-if="!collapsed" class="min-w-0">
+            <div class="sider-user__name">{{ user.name }}</div>
+            <div class="sider-user__role">{{ user.active_role?.display_name || 'Pengguna' }}</div>
+          </div>
+        </div>
       </a-layout-sider>
 
       <!-- ================= DRAWER MOBILE ================= -->
@@ -293,43 +344,40 @@ export default {
 
         <!-- HEADER (sticky: tetap di atas saat halaman digulir) -->
         <a-layout-header
-          class="app-header !px-3 md:!px-6 !h-[56px] !leading-none flex items-center justify-between">
+          class="app-header !px-3 md:!px-6 !h-[64px] !leading-none flex items-center justify-between gap-3">
 
-          <div class="flex items-center gap-x-3">
-            <button class="hdr-btn" @click.prevent="toggleLogoClick" aria-label="Buka atau tutup menu">
-              <Icon :icon="collapsed ? 'solar:hamburger-menu-linear' : 'solar:hamburger-menu-linear'" class="text-2xl" />
+          <div class="flex min-w-0 items-center gap-x-3">
+            <button v-if="!isMobile" class="hdr-btn" @click.prevent="toggleLogoClick" aria-label="Buka atau tutup menu">
+              <Icon icon="solar:hamburger-menu-linear" class="text-2xl" />
             </button>
-
-            <span v-if="!isMobile" class="hdr-divider"></span>
-
-            <button v-if="!isMobile" class="mode-chip" @click="toggleDark">
-              <Icon :icon="isDark ? 'solar:moon-linear' : 'solar:sun-2-linear'" class="text-base" />
-              <span>{{ isDark ? 'Mode Gelap' : 'Mode Terang' }}</span>
-            </button>
-
-            <span v-if="!isMobile" class="clock-chip hidden lg:inline-flex">
-              <Icon icon="solar:calendar-linear" class="text-base" />
-              <span>{{ dateText }}</span>
-              <span class="clock-chip__sep"></span>
-              <span class="clock-chip__time">{{ timeText }}</span>
-            </span>
+            <span v-if="isMobile" class="hdr-logo"><img :src="publicPath('images/tracer-logo.svg')" alt="Logo" /></span>
+            <div class="hdr-title min-w-0">
+              <div class="hdr-title__crumb">{{ crumbText }} <span v-if="currentMenu">/ {{ currentMenu.title }}</span></div>
+              <div class="hdr-title__name">{{ currentMenu ? currentMenu.title : 'Tracer Study' }}</div>
+            </div>
           </div>
 
-          <div class="flex min-w-0 items-center gap-x-2 md:gap-x-4">
+          <div class="flex min-w-0 items-center gap-x-2 md:gap-x-3">
 
-            <!-- toggle mode di mobile -->
-            <button v-if="isMobile" class="hdr-btn" @click="toggleDark" aria-label="Ganti mode">
+            <!-- cari menu -->
+            <div v-if="!isMobile" class="hdr-search">
+              <Icon icon="solar:magnifer-linear" class="hdr-search__icon" />
+              <input v-model="searchText" type="search" placeholder="Cari menu…" aria-label="Cari menu"
+                @focus="searchOpen = true" @blur="onSearchBlur" @keydown.enter="goFirstResult" />
+              <div v-if="searchOpen && searchText" class="hdr-search__pop">
+                <a v-for="m in searchResults" :key="m.key" :href="publicPath(m.url)" class="hdr-search__item" @mousedown.prevent="goSearch(m)">
+                  <Icon :icon="m.icon || 'solar:widget-2-linear'" />
+                  <span>{{ m.title }}</span>
+                  <small>{{ m.group }}</small>
+                </a>
+                <div v-if="!searchResults.length" class="hdr-search__empty">Menu tidak ditemukan</div>
+              </div>
+            </div>
+
+            <button class="hdr-btn" @click="toggleDark" :aria-label="isDark ? 'Mode terang' : 'Mode gelap'" :title="isDark ? 'Mode terang' : 'Mode gelap'">
               <Icon :icon="isDark ? 'solar:sun-2-linear' : 'solar:moon-linear'" class="text-2xl" />
             </button>
 
-            <!-- layar penuh -->
-            <button v-if="!isMobile" class="hdr-btn" @click="toggleFullscreen"
-              :aria-label="isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'"
-              :title="isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'">
-              <Icon :icon="isFullscreen ? 'solar:quit-full-screen-linear' : 'solar:full-screen-linear'" class="text-2xl" />
-            </button>
-
-            <!-- Notifikasi -->
             <a-dropdown>
               <button class="hdr-btn relative" aria-label="Notifikasi">
                 <Icon icon="solar:bell-linear" class="text-2xl" />
@@ -360,25 +408,16 @@ export default {
               </template>
             </a-dropdown>
 
-            <span v-if="!isMobile" class="hdr-divider"></span>
+            <a v-if="canReport && !isMobile" href="/reports" class="hdr-cta">
+              <Icon icon="solar:document-text-linear" class="text-base" /> Laporan
+            </a>
 
-            <!-- Profil: foto, nama, unit, dan role sejajar (tanpa kotak) -->
             <a-dropdown>
-              <a class="user-link">
+              <a class="user-link" aria-label="Profil">
                 <span class="avatar-wrap">
                   <img :src="user.photo ? user.photo : '/images/user-icon.webp'" @error="onImageError"
                     class="avatar-ring h-10 w-10 rounded-full bg-white object-cover object-center" />
                 </span>
-
-                <span v-if="!isMobile" class="user-line">
-                  <span class="user-name">{{ user.name }}</span>
-                  <!-- chip hanya tampil kalau datanya ada (dulu muncul "-") -->
-                  <span v-if="user.scope" class="user-chip">{{ user.scope }}</span>
-                  <span v-if="user.active_role" class="user-chip">
-                    {{ user.active_role?.display_name }}
-                  </span>
-                </span>
-                <span v-else class="user-name user-name--mobile">{{ user.name }}</span>
               </a>
 
               <template #overlay>

@@ -54,6 +54,7 @@ class HomeController extends AuthController
             return response()->json([
                 'overview' => $overview,
                 'faculties' => TracerAnalyticsService::byFaculty($f),
+                'programs' => TracerAnalyticsService::byStudyProgram($f),
                 'recent' => $recent,
                 'running' => $running,
                 'employer' => TracerAnalyticsService::matrixStats(array_merge($f, ['target' => 'employer', 'period_id' => null]), 'employer_rating'),

@@ -68,7 +68,7 @@ const autoW = {} // key kolom -> lebar hasil ukur
 function mobileModeOf(c) {
     if (c.mobile) return c.mobile
     if (typeof c.className === 'string' && c.className.includes('column-action')) return 'action'
-    if (c.title === '#') return 'hide'
+    if (typeof c.title === 'string' && /^(no\.?|#)$/i.test(c.title.trim())) return 'hide'
     return 'normal'
 }
 
@@ -79,8 +79,14 @@ watch(
             innerColumns.value = undefined
             return
         }
-        innerColumns.value = cols.map((c) => {
-            const mode = mobileModeOf(c)
+        // judul kartu di HP: kolom bertanda mobile:'title', bila tak ada pilih kolom nama/judul, atau kolom pertama
+        let titleIdx = cols.findIndex((c) => c.mobile === 'title')
+        if (titleIdx < 0) {
+            titleIdx = cols.findIndex((c) => mobileModeOf(c) === 'normal' && typeof c.title === 'string' && /nama|judul|name|periode|kuesioner|template|unit|program|fakultas|role|permission|menu/i.test(c.title))
+        }
+        if (titleIdx < 0) titleIdx = cols.findIndex((c) => mobileModeOf(c) === 'normal')
+        innerColumns.value = cols.map((c, ci) => {
+            const mode = ci === titleIdx && mobileModeOf(c) === 'normal' ? 'title' : mobileModeOf(c)
             const label = c.mobileLabel ?? (typeof c.title === 'string' ? c.title : '')
             const rtAuto = c.autoWidth ?? (mode === 'action')
             const width = rtAuto
