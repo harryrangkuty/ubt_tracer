@@ -21,10 +21,8 @@ export default {
       ],
       detail: null,
       detailOpen: false,
-      importOpen: false,
-      importFile: null,
-      importing: false,
-      importResult: null,
+      pulling: false,
+      syncing: false,
     };
   },
   computed: {
@@ -51,23 +49,16 @@ export default {
       navigator.clipboard?.writeText(text);
       this.openNotification('Tautan disalin ke clipboard.', 'success');
     },
-    async doImport() {
-      if (!this.importFile) return this.openNotification('Pilih file Excel terlebih dahulu.', 'warning');
-      const fd = new FormData();
-      fd.append('req', 'import');
-      fd.append('file', this.importFile);
-      this.importing = true;
+    // Action ala SIAKAD: tarik semua alumni (type 4) dari SI-DARA, dan sinkronkan alumni yang sudah ada
+    async runSync(req) {
+      const key = req === 'sync-all' ? 'pulling' : 'syncing';
+      this[key] = true;
       try {
-        const { data } = await this.axios.post(this.writeRoute, fd);
-        this.importResult = data;
+        const { data } = await this.axios.post(this.writeRoute, { req });
+        this.openNotification(data.message || 'Selesai.', data.success ? 'success' : 'warning');
         this.fetch(1);
-      } catch (e) {
-        try { this.$onAjaxError(e); } catch (_) { /* */ }
-      } finally {
-        this.importing = false;
-      }
+      } catch (e) { this.$onAjaxError(e); } finally { this[key] = false; }
     },
-    beforeUpload(file) { this.importFile = file; return false; },
     statusColor(s) { return { submitted: 'green', draft: 'orange' }[s] || 'default'; },
   },
 };
@@ -75,9 +66,7 @@ export default {
 
 <template>
   <div>
-    <page-hero icon="solar:users-group-two-rounded-bold-duotone" :title="title" sub="Basis data alumni (populasi tracer study). Impor dari Excel / SIAKAD dan kelola kontak. Alumni masuk portal dengan akun SI-DARA (NIM).">
-      <a :href="constant.urls.template"><a-button><Icon icon="solar:download-minimalistic-bold" class="inline mr-1" /> Template</a-button></a>
-      <a-button @click="importOpen = true; importResult = null; importFile = null"><Icon icon="solar:upload-minimalistic-bold" class="inline mr-1" /> Impor Excel</a-button>
+    <page-hero icon="solar:users-group-two-rounded-bold-duotone" :title="title" sub="Basis data alumni (populasi tracer study), ditarik dari SI-DARA (akun alumni type 4) dan dilengkapi kontak. Alumni masuk portal dengan akun SI-DARA (NIM).">
       <a :href="exportUrl"><a-button class="btn-teal"><Icon icon="solar:file-download-bold" class="inline mr-1" /> Ekspor</a-button></a>
       <a-button type="primary" class="btn-brand" @click="create()"><Icon icon="solar:add-circle-bold" class="inline mr-1" /> Tambah</a-button>
     </page-hero>
@@ -90,6 +79,10 @@ export default {
         <a-select v-model:value="query.employment_status" allow-clear placeholder="Status kerja" class="w-40" :options="Object.entries(constant.employment).map(([v, l]) => ({ value: v, label: l }))" @change="search" />
         <a-select v-model:value="query.responded" allow-clear placeholder="Pengisian" class="w-36" :options="[{ value: 'ya', label: 'Sudah mengisi' }, { value: 'tidak', label: 'Belum mengisi' }]" @change="search" />
         <a-input-search v-model:value="query.search" placeholder="Cari NIM / nama / email / instansi" class="max-w-xs" allow-clear @search="search" />
+        <a-popconfirm title="Tarik semua akun alumni (type 4) dari SI-DARA? Alumni baru akan dibuat, yang sudah ada diperbarui." ok-text="Tarik" cancel-text="Batal" @confirm="runSync('sync-all')">
+          <a-button type="primary" danger :loading="pulling" class="flex items-center justify-center">Tarik Semua Alumni dari Pusat Data</a-button>
+        </a-popconfirm>
+        <a-button type="primary" class="btn-brown flex items-center justify-center" :loading="syncing" @click="runSync('sync')">Sinkronisasi ke Pusat Data</a-button>
       </div>
       <a-table :columns="columns" :data-source="rows" :loading="loading" :pagination="pagination" row-key="id" size="middle" :scroll="{ x: 1500 }" @change="onTableChange">
         <template #bodyCell="{ column, record, index }">
@@ -208,24 +201,5 @@ export default {
       </template>
     </a-drawer>
 
-    <!-- IMPORT -->
-    <a-modal v-model:open="importOpen" title="Impor Data Alumni dari Excel" :footer="null" width="620px">
-      <div class="soft-panel text-sm mb-4">
-        Gunakan <a :href="constant.urls.template" class="font-bold">template impor</a>. Kolom wajib: <b>nim, nama, kode_prodi, tahun_lulus</b>.
-        Data dengan NIM yang sudah ada akan diperbarui. NIM harus sama dengan NIM akun SI-DARA alumni agar bisa masuk portal.
-      </div>
-      <a-upload-dragger :before-upload="beforeUpload" :max-count="1" accept=".xlsx,.xls,.csv" :file-list="importFile ? [importFile] : []" @remove="importFile = null">
-        <p class="text-4xl text-amber-500 flex justify-center"><Icon icon="solar:file-send-bold-duotone" /></p>
-        <p class="font-semibold">Klik atau seret file Excel ke sini</p>
-        <p class="text-xs text-gray-500">xlsx, xls, csv · maks 10 MB</p>
-      </a-upload-dragger>
-      <a-button type="primary" class="btn-brand mt-4" block :loading="importing" @click="doImport">Proses Impor</a-button>
-      <div v-if="importResult" class="mt-4">
-        <a-alert type="success" show-icon :message="`${importResult.created} data baru, ${importResult.updated} data diperbarui.`" />
-        <div v-if="importResult.errors?.length" class="mt-3 max-h-48 overflow-auto text-xs bg-rose-50 rounded-lg p-3">
-          <div v-for="(er, i) in importResult.errors" :key="i" class="text-rose-700">{{ er }}</div>
-        </div>
-      </div>
-    </a-modal>
   </div>
 </template>

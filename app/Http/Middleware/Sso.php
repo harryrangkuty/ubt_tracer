@@ -241,7 +241,7 @@ class Sso
         return $name ? StudyProgram::where('name', $name)->first() : null;
     }
 
-    protected static function createAlumniFromSso($payload): ?Alumni
+    public static function createAlumniFromSso($payload): ?Alumni
     {
         $prodi = self::resolveStudyProgram($payload);
         if (! $prodi) {
@@ -275,7 +275,7 @@ class Sso
     }
 
     /** Setiap login: perbarui id akun SI-DARA dan foto (seperti users.photo) */
-    protected static function syncFromSso(Alumni $alumni, $payload): void
+    public static function syncFromSso(Alumni $alumni, $payload): void
     {
         if (($payload->id ?? null) && (string) $alumni->sso_id !== (string) $payload->id) {
             $alumni->sso_id = $payload->id;
@@ -286,7 +286,7 @@ class Sso
     }
 
     /** Lengkapi kolom alumni yang masih kosong dengan data SI-DARA (tidak menimpa data yang sudah ada). */
-    protected static function fillMissingFromSso(Alumni $alumni, $payload): void
+    public static function fillMissingFromSso(Alumni $alumni, $payload): void
     {
         $profile = (array) ($payload->profile ?? []);
         $data = self::biodata($payload);

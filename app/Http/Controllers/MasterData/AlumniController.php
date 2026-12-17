@@ -10,6 +10,7 @@ use App\Models\MasterData\Faculty;
 use App\Models\MasterData\StudyProgram;
 use App\Models\Tracer\Invitation;
 use App\Models\Tracer\Response;
+use App\Services\AlumniSyncService;
 use App\Services\TracerAnalyticsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -95,6 +96,32 @@ class AlumniController extends AuthController
 
     public function write(Request $request)
     {
+        // Tarik semua alumni (type 4) dari SI-DARA / sinkronkan alumni yang sudah ada (pola SIAKAD)
+        if (in_array($request->req, ['sync-all', 'sync'], true)) {
+            $user = $request->user();
+            if (! ($user->hasRole('superadmin') || $user->can('alumni.create') || $user->can('alumni.update'))) {
+                return response()->json(['success' => false, 'message' => 'Anda tidak memiliki izin untuk sinkronisasi alumni.'], 403);
+            }
+
+            $token = $_COOKIE['si-dara-token'] ?? null;
+            if (! $token) {
+                return response()->json(['success' => false, 'message' => 'Sesi SI-DARA tidak ditemukan, silakan login ulang.'], 401);
+            }
+
+            $create = $request->req === 'sync-all';
+            $service = app(AlumniSyncService::class);
+
+            try {
+                $stat = $service->process($service->fetchAlumni($token), $create);
+            } catch (\Throwable $e) {
+                return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            }
+
+            $ok = $stat['total'] === 0 || $stat['errors'] < $stat['total'];
+
+            return response()->json(['success' => $ok, 'message' => AlumniSyncService::summary($stat, $create), 'stat' => $stat]);
+        }
+
         if ($request->req === 'write') {
             $this->validate($request, [
                 'study_program_id' => 'required|exists:study_programs,id',
