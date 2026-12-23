@@ -20,6 +20,11 @@ class Employer extends Model
         'is_partner' => 'boolean',
     ];
 
+    public function contacts()
+    {
+        return $this->hasMany(EmployerContact::class)->orderByDesc('is_primary')->orderBy('id');
+    }
+
     public function responses()
     {
         return $this->hasMany(Response::class)->where('target', 'employer');

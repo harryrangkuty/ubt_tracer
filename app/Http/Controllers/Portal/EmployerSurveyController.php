@@ -26,7 +26,7 @@ class EmployerSurveyController extends Controller
     protected function resolve(string $token): array
     {
         $inv = Invitation::where('token', $token)->where('target', 'employer')
-            ->with(['period.questionnaire', 'alumni.studyProgram', 'employer'])->first();
+            ->with(['period.questionnaire', 'alumni.studyProgram', 'employer', 'contact'])->first();
         abort_unless($inv, 404, 'Tautan survei tidak valid.');
 
         return [$inv->period, $inv];
@@ -61,16 +61,16 @@ class EmployerSurveyController extends Controller
             'schema' => $period->questionnaire->toSurveySchema(),
             'prefill' => [
                 'company_name' => $inv?->employer?->company_name,
-                'contact_name' => $inv?->employer?->contact_name,
-                'contact_position' => $inv?->employer?->contact_position,
-                'email' => $inv?->employer?->email,
+                'contact_name' => $inv?->contact?->name ?: $inv?->employer?->contact_name,
+                'contact_position' => $inv?->contact?->position ?: $inv?->employer?->contact_position,
+                'email' => $inv?->contact?->email ?: $inv?->employer?->email,
                 'alumni_name' => $inv?->alumni?->name,
                 'alumni_prodi' => $inv?->alumni?->studyProgram?->full_name,
             ],
             'answers' => $response ? (object) $response->answerMap() : (object) [],
             'status' => $response?->status ?? 'new',
             'respondent' => $inv ? [
-                'name' => $inv->employer?->contact_name ?: $inv->employer?->company_name,
+                'name' => $inv->contact?->name ?: $inv->employer?->contact_name ?: $inv->employer?->company_name,
                 'company' => $inv->employer?->company_name,
                 'alumni' => $inv->alumni?->name,
             ] : null,

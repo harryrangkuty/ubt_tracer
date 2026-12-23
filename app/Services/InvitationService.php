@@ -39,9 +39,9 @@ class InvitationService
 
     public static function vars(Invitation $inv): array
     {
-        $inv->loadMissing(['alumni.studyProgram', 'employer', 'period']);
+        $inv->loadMissing(['alumni.studyProgram', 'employer', 'contact', 'period']);
         $name = $inv->target === 'employer'
-            ? ($inv->employer?->contact_name ?: 'Bapak/Ibu Pimpinan ' . $inv->employer?->company_name)
+            ? ($inv->contact?->name ?: $inv->employer?->contact_name ?: 'Bapak/Ibu Pimpinan ' . $inv->employer?->company_name)
             : $inv->alumni?->name;
 
         return [
@@ -78,7 +78,7 @@ class InvitationService
     /** Kirim email. Return true jika berhasil. */
     public static function sendEmail(Invitation $inv, bool $reminder = false): bool
     {
-        $email = $inv->email ?: ($inv->target === 'employer' ? $inv->employer?->email : $inv->alumni?->email);
+        $email = $inv->email ?: ($inv->target === 'employer' ? ($inv->contact?->email ?: $inv->employer?->email) : $inv->alumni?->email);
         if (! $email) {
             $inv->update(['error_message' => 'Email kosong']);
 
@@ -121,7 +121,7 @@ class InvitationService
     /** Tautan wa.me berisi pesan undangan */
     public static function whatsappLink(Invitation $inv, bool $reminder = false): ?string
     {
-        $phone = Alumni::normalizePhone($inv->phone ?: ($inv->target === 'employer' ? $inv->employer?->phone : $inv->alumni?->phone));
+        $phone = Alumni::normalizePhone($inv->phone ?: ($inv->target === 'employer' ? ($inv->contact?->phone ?: $inv->employer?->phone) : $inv->alumni?->phone));
         if (! $phone) {
             return null;
         }

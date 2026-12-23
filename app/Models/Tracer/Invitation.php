@@ -14,7 +14,7 @@ class Invitation extends Model
     use SoftDeletes, HasAuditColumns;
 
     protected $fillable = [
-        'tracer_period_id', 'target', 'alumni_id', 'employer_id', 'token', 'email', 'phone', 'status',
+        'tracer_period_id', 'target', 'alumni_id', 'employer_id', 'employer_contact_id', 'token', 'email', 'phone', 'status',
         'sent_at', 'opened_at', 'completed_at', 'reminder_count', 'last_reminded_at', 'last_channel', 'error_message',
     ];
 
@@ -49,6 +49,11 @@ class Invitation extends Model
     public function employer()
     {
         return $this->belongsTo(Employer::class);
+    }
+
+    public function contact()
+    {
+        return $this->belongsTo(\App\Models\MasterData\EmployerContact::class, 'employer_contact_id')->withTrashed();
     }
 
     public function response()

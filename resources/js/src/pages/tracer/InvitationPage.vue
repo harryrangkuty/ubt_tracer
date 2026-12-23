@@ -21,7 +21,9 @@ export default {
       previewOpen: false,
       preview: null,
       employerOpen: false,
-      emp: { employer_id: null, alumni_id: null },
+      emp: { employer_id: null, alumni_id: null, employer_contact_id: null },
+      employerContacts: {},
+      cpOpen: false, cpRow: null, cpOptions: [], cpValue: null,
       employerOptions: [],
       alumniOptions: [],
       createdLink: null,
@@ -29,7 +31,7 @@ export default {
   },
   computed: {
     period() { return this.constant.periods.find((p) => p.id === this.query.period_id); },
-    tableColumns() { return this.columns.map((c) => (c.key === 'action' ? { ...c, width: this.isEmployer ? 290 : 200 } : c)); },
+    tableColumns() { return this.columns.map((c) => (c.key === 'action' ? { ...c, width: this.isEmployer ? 330 : 200 } : c)); },
     isEmployer() { return this.period?.stage === 'user_survey'; },
     prodis() { return this.constant.prodis.filter((p) => !this.query.faculty_id || p.faculty_id === this.query.faculty_id); },
     exportUrl() {
@@ -90,7 +92,27 @@ export default {
     copy(t) { navigator.clipboard?.writeText(t); this.openNotification('Disalin ke clipboard.', 'success'); },
     async searchEmployer(s) {
       const { data } = await this.axios.get('/employers/read', { params: { req: 'table', search: s, per_page: 20 } });
-      this.employerOptions = data.models.data.map((e) => ({ value: e.id, label: `${e.company_name}${e.contact_name ? ' · ' + e.contact_name : ''}` }));
+      data.models.data.forEach((e) => { this.employerContacts[e.id] = e.contacts || []; });
+      this.employerOptions = data.models.data.map((e) => ({ value: e.id, label: `${e.company_name}${(e.contacts || []).length ? ' · ' + e.contacts.length + ' contact person' : ''}` }));
+    },
+    contactLabel(c) { return `${c.name}${c.field ? ' · ' + c.field : ''}${c.position ? ' (' + c.position + ')' : ''}`; },
+    onEmployerChange(id) {
+      const list = this.employerContacts[id] || [];
+      this.emp.employer_contact_id = (list.find((c) => c.is_primary) || list[0])?.id || null;
+    },
+    async openContact(r) {
+      this.cpRow = r; this.cpValue = r.employer_contact_id || r.contact?.id || null; this.cpOptions = []; this.cpOpen = true;
+      try {
+        const { data } = await this.axios.get('/employers/read', { params: { req: 'detail', id: r.employer_id || r.employer?.id } });
+        this.cpOptions = (data.model.contacts || []).map((c) => ({ value: c.id, label: this.contactLabel(c) }));
+      } catch (e) { this.$onAjaxError(e); }
+    },
+    async saveContact() {
+      try {
+        await this.axios.post(this.writeRoute, { req: 'set_contact', id: this.cpRow.id, employer_contact_id: this.cpValue });
+        this.openNotification('Contact person penerima diubah. Salin tautannya lagi bila perlu.', 'success');
+        this.cpOpen = false; this.reload();
+      } catch (e) { this.$onAjaxError(e); }
     },
     async searchAlumni(s) {
       const { data } = await this.axios.get('/alumni/read', { params: { req: 'search', search: s } });
@@ -111,7 +133,7 @@ export default {
   <div>
     <page-hero icon="solar:letter-opened-bold-duotone" :title="title" :sub="isEmployer ? 'Buat undangan per instansi lewat tombol Undang Instansi, salin tautannya, lalu kirim sendiri ke instansi (WhatsApp, email, dll). Tandai sudah dikirim dan pantau hingga selesai mengisi.' : 'Buat undangan pribadi per alumni, kirim email massal, kirim pesan WhatsApp, dan pantau status hingga selesai mengisi. Pengingat dikirim berkala ke yang belum menyelesaikan.'">
       <a :href="exportUrl"><a-button><Icon icon="solar:file-download-bold" class="inline mr-1" /> Ekspor</a-button></a>
-      <a-button v-if="isEmployer" type="primary" class="btn-brand" @click="employerOpen = true; createdLink = null; emp = { employer_id: null, alumni_id: null }; searchEmployer('')"><Icon icon="solar:buildings-2-bold" class="inline mr-1" /> Undang Instansi</a-button>
+      <a-button v-if="isEmployer" type="primary" class="btn-brand" @click="employerOpen = true; createdLink = null; emp = { employer_id: null, alumni_id: null, employer_contact_id: null }; searchEmployer('')"><Icon icon="solar:buildings-2-bold" class="inline mr-1" /> Undang Instansi</a-button>
       <a-popconfirm v-else title="Buat undangan untuk seluruh alumni sesuai kohort periode ini? (yang sudah ada dilewati)" @confirm="generate">
         <a-button type="primary" class="btn-brand" :loading="busy" :disabled="!query.period_id"><Icon icon="solar:users-group-rounded-bold" class="inline mr-1" /> Buat Undangan Massal</a-button>
       </a-popconfirm>
@@ -159,7 +181,7 @@ export default {
           <template v-if="column.key === 'who'">
             <template v-if="record.target === 'employer'">
               <div class="font-semibold"><Icon icon="solar:buildings-2-bold-duotone" class="inline text-violet-500" /> {{ record.employer?.company_name }}</div>
-              <div class="text-xs text-gray-500">{{ record.employer?.contact_name }} · menilai {{ record.alumni?.name || '-' }}</div>
+              <div class="text-xs text-gray-500">CP: {{ record.contact?.name || record.employer?.contact_name || '-' }}<span v-if="record.contact?.field"> ({{ record.contact.field }})</span> · menilai {{ record.alumni?.name || '-' }}</div>
             </template>
             <template v-else>
               <div class="font-semibold">{{ record.alumni?.name }}</div>
@@ -185,6 +207,7 @@ export default {
             <a-space :size="6">
               <template v-if="record.target === 'employer'">
                 <a-tooltip title="Salin tautan undangan"><a-button size="small" type="primary" class="btn-brand inline-flex items-center gap-1.5 whitespace-nowrap" @click="copyLink(record)"><Icon icon="solar:link-round-bold" /><span>Salin tautan</span></a-button></a-tooltip>
+                <a-tooltip title="Ganti contact person penerima"><a-button size="small" :disabled="record.status === 'completed'" @click="openContact(record)"><Icon icon="solar:user-id-bold" /></a-button></a-tooltip>
                 <a-tooltip title="Tandai sudah dikirim"><a-button size="small" :disabled="record.status === 'completed'" @click="markManual(record)"><Icon icon="solar:check-circle-bold" class="text-teal-600" /></a-button></a-tooltip>
               </template>
               <template v-else>
@@ -220,10 +243,18 @@ export default {
       </template>
     </a-modal>
 
+    <a-modal v-model:open="cpOpen" title="Ganti Contact Person Penerima" ok-text="Simpan" cancel-text="Batal" @ok="saveContact">
+      <div class="text-sm text-gray-500 mb-2">{{ cpRow?.employer?.company_name }} · menilai {{ cpRow?.alumni?.name || '-' }}</div>
+      <a-select v-model:value="cpValue" :options="cpOptions" :loading="!cpOptions.length" class="w-full" placeholder="Pilih contact person" />
+    </a-modal>
+
     <a-modal v-model:open="employerOpen" title="Undang Pengguna Lulusan" ok-text="Buat Undangan" cancel-text="Tutup" @ok="createEmployer">
       <a-form layout="vertical" class="mt-3">
         <a-form-item label="Instansi" extra="Instansi dari Bagian G kuesioner alumni tercatat otomatis. Tambah instansi lain di menu Pengguna Lulusan.">
-          <a-select v-model:value="emp.employer_id" show-search :filter-option="false" :options="employerOptions" placeholder="Cari instansi" @search="searchEmployer" />
+          <a-select v-model:value="emp.employer_id" show-search :filter-option="false" :options="employerOptions" placeholder="Cari instansi" @search="searchEmployer" @change="onEmployerChange" />
+        </a-form-item>
+        <a-form-item v-if="emp.employer_id" label="Contact person penerima" extra="Pilih contact person yang sesuai dengan bidang alumni yang dinilai. Tambah contact person lain di menu Pengguna Lulusan.">
+          <a-select v-model:value="emp.employer_contact_id" :options="(employerContacts[emp.employer_id] || []).map((c) => ({ value: c.id, label: contactLabel(c) }))" placeholder="Pilih contact person" />
         </a-form-item>
         <a-form-item label="Alumni yang dinilai (opsional)">
           <a-select v-model:value="emp.alumni_id" show-search allow-clear :filter-option="false" :options="alumniOptions" placeholder="Cari NIM / nama" @search="searchAlumni" />

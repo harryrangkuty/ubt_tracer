@@ -47,7 +47,7 @@ class InvitationController extends AuthController
         $scoped = $request->user()->scopedStudyProgramIds();
 
         return Invitation::query()
-            ->with(['alumni:id,nim,name,study_program_id,graduation_year,email,phone', 'alumni.studyProgram:id,name,level', 'employer:id,company_name,contact_name,email,phone', 'period:id,name,stage'])
+            ->with(['alumni:id,nim,name,study_program_id,graduation_year,email,phone', 'alumni.studyProgram:id,name,level', 'employer:id,company_name,contact_name,email,phone', 'contact:id,employer_id,name,position,field,email,phone', 'period:id,name,stage'])
             ->when($request->period_id, fn ($q) => $q->where('tracer_period_id', $request->period_id))
             ->when($request->status, fn ($q) => $q->where('status', $request->status))
             ->when($scoped !== null, fn ($q) => $q->whereHas('alumni', fn ($a) => $a->whereIn('study_program_id', $scoped ?: [0])))
@@ -140,6 +140,22 @@ class InvitationController extends AuthController
             return response()->json(['sent' => $ok, 'failed' => $fail]);
         }
 
+        // ganti contact person penerima undangan pengguna lulusan
+        if ($request->req === 'set_contact') {
+            $inv = Invitation::where('target', 'employer')->findOrFail($request->id);
+            if ($inv->status === 'completed') {
+                return response()->json(['message' => 'Undangan yang sudah selesai tidak dapat diubah.'], 422);
+            }
+            $emp = \App\Models\MasterData\Employer::with('contacts')->findOrFail($inv->employer_id);
+            $contact = $this->pickContact($emp, $request->employer_contact_id);
+            if (! $contact) {
+                return response()->json(['message' => 'Contact person tidak ditemukan pada instansi ini.'], 422);
+            }
+            $inv->update(['employer_contact_id' => $contact->id, 'email' => $contact->email ?: $emp->email, 'phone' => $contact->phone ?: $emp->phone]);
+
+            return response()->json(true);
+        }
+
         if ($request->req === 'mark_manual') {
             $inv = Invitation::findOrFail($request->id);
             InvitationService::markSent($inv, 'manual', (bool) $inv->sent_at);
@@ -159,15 +175,24 @@ class InvitationController extends AuthController
                 'period_id' => 'required|exists:tracer_periods,id',
                 'employer_id' => 'required|exists:employers,id',
                 'alumni_id' => 'nullable|exists:alumni,id',
+                'employer_contact_id' => 'nullable|exists:employer_contacts,id',
             ], [
                 'period_id.required' => 'Pilih periode survei pengguna.',
                 'employer_id.required' => 'Pilih instansi.',
             ]);
-            $emp = \App\Models\MasterData\Employer::find($request->employer_id);
+            $emp = \App\Models\MasterData\Employer::with('contacts')->find($request->employer_id);
+            $contact = $this->pickContact($emp, $request->employer_contact_id);
+            if ($emp->contacts->isNotEmpty() && ! $contact) {
+                return response()->json(['message' => 'Pilih contact person yang menerima undangan ini.'], 422);
+            }
             $inv = Invitation::firstOrCreate(
                 ['tracer_period_id' => $request->period_id, 'target' => 'employer', 'employer_id' => $emp->id, 'alumni_id' => $request->alumni_id],
-                ['email' => $emp->email, 'phone' => $emp->phone]
+                ['employer_contact_id' => $contact?->id, 'email' => $contact?->email ?: $emp->email, 'phone' => $contact?->phone ?: $emp->phone]
             );
+            // undangan sudah ada (instansi + alumni sama): arahkan ke contact person yang dipilih
+            if (! $inv->wasRecentlyCreated && $contact && $inv->status !== 'completed') {
+                $inv->update(['employer_contact_id' => $contact->id, 'email' => $contact->email ?: $emp->email, 'phone' => $contact->phone ?: $emp->phone]);
+            }
 
             return response()->json(['id' => $inv->id, 'url' => $inv->survey_url]);
         }
@@ -202,5 +227,11 @@ class InvitationController extends AuthController
             'Periode', 'Sasaran', 'NIM', 'Nama Alumni', 'Prodi', 'Instansi', 'Email', 'No. HP', 'Status', 'Dikirim', 'Dibuka',
             'Selesai', 'Pengingat', 'Tautan Survei',
         ], $rows, 'Undangan'), 'undangan-tracer-' . now()->format('Ymd-His') . '.xlsx');
+    }
+
+    /** Contact person harus milik instansi yang sama. */
+    protected function pickContact($employer, $id)
+    {
+        return $id ? $employer->contacts->firstWhere('id', (int) $id) : null;
     }
 }

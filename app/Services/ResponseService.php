@@ -312,10 +312,23 @@ class ResponseService
             ]
         );
 
+        // atasan yang dinominasikan alumni menjadi contact person instansi (bila belum ada)
+        $contact = null;
+        if (! empty($fields['name']) || ! empty($fields['email']) || ! empty($fields['phone'])) {
+            $contact = $employer->contacts()->get()->first(fn ($c) => ($fields['email'] ?? null) && $c->email === $fields['email'])
+                ?: $employer->contacts()->create([
+                    'name' => $fields['name'] ?? ('Pimpinan ' . $employer->company_name),
+                    'position' => $fields['position'] ?? null,
+                    'email' => $fields['email'] ?? null,
+                    'phone' => $fields['phone'] ?? null,
+                    'is_primary' => ! $employer->contacts()->exists(),
+                ]);
+        }
+
         if ($userPeriod) {
             Invitation::firstOrCreate(
                 ['tracer_period_id' => $userPeriod->id, 'target' => 'employer', 'alumni_id' => $alumni->id, 'employer_id' => $employer->id],
-                ['email' => $employer->email, 'phone' => $employer->phone, 'status' => 'pending']
+                ['employer_contact_id' => $contact?->id, 'email' => $contact?->email ?: $employer->email, 'phone' => $contact?->phone ?: $employer->phone, 'status' => 'pending']
             );
         }
     }
